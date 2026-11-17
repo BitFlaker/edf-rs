@@ -253,7 +253,7 @@ impl EDFHeader {
                 .to_string(),
             8,
         )?;
-        let record_duration = pad_string(&self.record_duration.to_string(), 8)?;
+        let record_duration = pad_string(&round_float_len_str(self.record_duration, 8)?, 8)?;
         let signal_count = pad_string(&self.signals.len().to_string(), 4)?;
 
         // Write general header values
@@ -297,12 +297,12 @@ impl EDFHeader {
 
         // Set physical minimum
         for signal in &signals {
-            header += &pad_string(&signal.physical_minimum.to_string(), 8)?;
+            header += &pad_string(&round_float_len_str(signal.physical_minimum, 8)?, 8)?;
         }
 
         // Set physical maximum
         for signal in &signals {
-            header += &pad_string(&signal.physical_maximum.to_string(), 8)?;
+            header += &pad_string(&round_float_len_str(signal.physical_maximum, 8)?, 8)?;
         }
 
         // Set digital minimum
@@ -594,6 +594,22 @@ fn pad_string(value: &str, size: usize) -> Result<String, EDFError> {
     let padding = " ".repeat(size - value.len());
 
     Ok(format!("{}{}", value, padding))
+}
+
+fn round_float_len_str(value: f64, length: usize) -> Result<String, EDFError> {
+    let int_len = value.trunc().to_string().len();
+    let precision = length.saturating_sub(int_len + 1);
+    let mut s = format!("{value:.precision$}");
+
+    if s.contains('.') {
+        s = s.trim_end_matches('0').trim_end_matches('.').to_owned();
+    }
+
+    if s.len() > length {
+        return Err(EDFError::FieldSizeExceeded);
+    }
+
+    Ok(s)
 }
 
 #[cfg(test)]
